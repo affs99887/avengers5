@@ -10,8 +10,11 @@ from .maoyan import CinemaSnapshot, MovieSchedule, ShowSession
 from .notifiers import NotificationPayload
 
 
-MAX_PREFERRED_IN_MESSAGE = 16
-MAX_OTHER_IN_MESSAGE = 8
+MAX_PREFERRED_DATES_IN_PLAIN = 6
+MAX_OTHER_DATES_IN_PLAIN = 3
+MAX_TIMES_PER_DATE = 4
+MAX_PREFERRED_IN_MD = 16
+MAX_OTHER_IN_MD = 8
 
 
 @dataclass
@@ -156,6 +159,63 @@ def record_seen_sessions(
     return changed
 
 
+def _short_cinema_name(name: str) -> str:
+    short = name.replace("影城（", "(").replace("（", "(").replace("）", ")").replace("店)", ")")
+    return short.strip()
+
+
+def _compact_time_token(session: ShowSession) -> str:
+    combined = f"{session.hall} {session.version}".upper()
+    if session.is_imax:
+        return f"🔥{session.time}IMAX"
+    if "杜比" in combined or "DOLBY" in combined:
+        return f"🔥{session.time}杜比"
+    if "CINITY" in combined:
+        return f"🔥{session.time}CINITY"
+    if "4DX" in combined:
+        return f"{session.time}4DX"
+    return session.time
+
+
+def format_compact_schedule_lines(
+    sessions: list[ShowSession],
+    max_dates: int = 6,
+    max_per_date: int = MAX_TIMES_PER_DATE,
+) -> list[str]:
+    by_date: dict[str, list[ShowSession]] = {}
+    for s in sessions:
+        by_date.setdefault(s.date, []).append(s)
+
+    sorted_dates = sorted(by_date.keys())
+    lines: list[str] = []
+    for dt in sorted_dates[:max_dates]:
+        day_sessions = sorted(by_date[dt], key=lambda s: (s.time, s.seq_no))
+        if len(day_sessions) <= max_per_date:
+            chosen = day_sessions
+        else:
+            # Always keep IMAX/special format sessions visible first, then fill earliest remaining
+            imax_first = [s for s in day_sessions if s.is_imax]
+            others = [s for s in day_sessions if not s.is_imax]
+            picked = imax_first[:max_per_date]
+            if len(picked) < max_per_date:
+                picked.extend(others[: max_per_date - len(picked)])
+            chosen = sorted(picked, key=lambda s: (s.time, s.seq_no))
+
+        omitted = len(day_sessions) - len(chosen)
+        mm_dd = dt[5:] if len(dt) == 10 and dt[4] == "-" else dt
+        tokens = [_compact_time_token(s) for s in chosen]
+        line = f"{mm_dd}: {' '.join(tokens)}"
+        if omitted > 0:
+            line += f" (+{omitted})"
+        lines.append(line)
+
+    if len(sorted_dates) > max_dates:
+        extra_dates = len(sorted_dates) - max_dates
+        extra_sessions = sum(len(by_date[d]) for d in sorted_dates[max_dates:])
+        lines.append(f"另有后{extra_dates}天共{extra_sessions}场")
+    return lines
+
+
 def build_new_sessions_notification(
     result: TargetCheckResult,
     now_str: str,
@@ -170,76 +230,78 @@ def build_new_sessions_notification(
     dates = sorted({s.date for s in result.new_sessions})
     purchase_url = target.resolved_purchase_url()
     has_preferred_config = bool(target.preferred_slots)
+    short_cinema = _short_cinema_name(result.cinema_name)
+    action_word = "开票" if result.is_first_release else "加场"
 
     if pref_count > 0:
-        tag = "【🎯命中重点时段！】"
-        imax_note = f"（重点 {pref_count} 场" + (f"含 {pref_imax} 场 IMAX 🔥" if pref_imax else "") + "）"
-        title = f"🎬{tag}{target.resolved_title_prefix()}{imax_note}"
-    elif result.is_first_release:
-        tag = "【开票/预售上线】"
-        imax_note = f"（含 {total_imax} 场 IMAX 🔥）" if total_imax else ""
-        title = f"🎬{tag}{target.resolved_title_prefix()}{imax_note}"
+        imax_tag = f"含{pref_imax}IMAX🔥" if pref_imax else ""
+        detail_tag = f"重点{pref_count}场" + (f"/{imax_tag}" if imax_tag else "")
+        title = f"🎯《{target.movie_name}》{action_word}！{detail_tag}"
     else:
-        tag = "【新增场次】"
-        imax_note = f"（含 {total_imax} 场 IMAX 🔥）" if total_imax else ""
-        title = f"🎬{tag}{target.resolved_title_prefix()}{imax_note}"
+        imax_tag = f"(含{total_imax}IMAX🔥)" if total_imax else ""
+        title = f"🎬《{target.movie_name}》{action_word}！{new_count}场{imax_tag}"
 
-    if result.is_first_release:
-        lead = f"检测到《{target.movie_name}》在 {result.cinema_name} 首次放出排片，共 {new_count} 场！"
-    else:
-        lead = f"检测到《{target.movie_name}》在 {result.cinema_name} 新增 {new_count} 场（当前累计 {total_count} 场）！"
-
-    if has_preferred_config:
-        if pref_count > 0:
-            lead += f" 其中命中你重点关注的时段 {pref_count} 场！"
-        else:
-            slots_brief = "、".join(s.describe() for s in target.preferred_slots)
-            lead += f"（暂未包含重点关注时段：{slots_brief}）"
-
-    dates_str = "、".join(dates)
-    plain_lines = [
-        lead,
-        f"检测时间：{now_str}",
-        f"涉及日期：{dates_str}",
-    ]
-    md_lines = [
-        f"**{lead}**",
-        "",
-        f"- **目标影院**：{result.cinema_name}（`cinemaId={target.cinema_id}`）",
-        f"- **目标影片**：{target.movie_name}（`movieId={target.movie_id or '关键词匹配'}`）",
-        f"- **涉及日期**：{dates_str}",
-        f"- **检测时间**：{now_str}",
-    ]
-
-    if has_preferred_config:
-        if pref_count > 0:
-            shown_pref = result.new_preferred_sessions[:MAX_PREFERRED_IN_MESSAGE]
-            pref_lines = [s.format_line() for s in shown_pref]
-            if pref_count > MAX_PREFERRED_IN_MESSAGE:
-                pref_lines.append(f"... 其余 {pref_count - MAX_PREFERRED_IN_MESSAGE} 场重点场次请点链接查看")
-            plain_lines.extend(["", f"⭐ 重点关注场次（共 {pref_count} 场）：", *pref_lines])
-            md_lines.extend(["", f"**⭐ 重点关注场次（共 {pref_count} 场）：**", *[f"- {line}" for line in pref_lines]])
-
+    # Compact plain text optimized for iPhone Bark / mobile lock-screen notifications
+    plain_lines: list[str] = []
+    if has_preferred_config and pref_count > 0:
+        plain_lines.append(f"{short_cinema} 共{new_count}场｜重点{pref_count}场：")
+        plain_lines.extend(
+            format_compact_schedule_lines(
+                result.new_preferred_sessions,
+                max_dates=MAX_PREFERRED_DATES_IN_PLAIN,
+            )
+        )
         if other_count > 0:
-            other_dates = sorted({s.date for s in result.new_other_sessions})
-            shown_other = result.new_other_sessions[:MAX_OTHER_IN_MESSAGE]
-            other_lines = [s.format_line() for s in shown_other]
-            if other_count > MAX_OTHER_IN_MESSAGE:
-                other_lines.append(
-                    f"... 其余 {other_count - MAX_OTHER_IN_MESSAGE} 场其他时段（覆盖 {'、'.join(other_dates)}）请点链接查看"
-                )
-            plain_lines.extend(["", f"📋 其他新增场次（共 {other_count} 场）：", *other_lines])
-            md_lines.extend(["", f"**📋 其他新增场次（共 {other_count} 场）：**", *[f"- {line}" for line in other_lines]])
+            plain_lines.append(f"另有其他时段{other_count}场｜点通知直达选座")
+        else:
+            plain_lines.append("点通知直达猫眼选座")
+    elif has_preferred_config:
+        plain_lines.append(f"{short_cinema} {action_word}{new_count}场(暂不含重点时段)：")
+        plain_lines.extend(
+            format_compact_schedule_lines(
+                result.new_sessions,
+                max_dates=MAX_OTHER_DATES_IN_PLAIN,
+            )
+        )
+        plain_lines.append("点通知直达猫眼选座")
     else:
-        shown = result.new_sessions[:MAX_PREFERRED_IN_MESSAGE]
-        session_lines = [s.format_line() for s in shown]
-        if new_count > MAX_PREFERRED_IN_MESSAGE:
-            session_lines.append(f"... 其余 {new_count - MAX_PREFERRED_IN_MESSAGE} 场请点击购票链接查看")
-        plain_lines.extend(["", "新增场次明细：", *session_lines])
-        md_lines.extend(["", "**新增场次明细：**", *[f"- {line}" for line in session_lines]])
+        plain_lines.append(f"{short_cinema} {action_word}{new_count}场：")
+        plain_lines.extend(
+            format_compact_schedule_lines(
+                result.new_sessions,
+                max_dates=MAX_PREFERRED_DATES_IN_PLAIN,
+            )
+        )
+        plain_lines.append("点通知直达猫眼选座")
 
-    plain_lines.extend(["", f"购票链接：{purchase_url}"])
-    md_lines.extend(["", f"🎟️ 购票链接：[点击直达猫眼选座]({purchase_url})"])
+    # Structured markdown for Feishu / WeCom / DingTalk / ServerChan
+    dates_str = "、".join(d[5:] if len(d) == 10 else d for d in dates)
+    md_lines = [
+        f"**{short_cinema}** 新增 **{new_count}** 场（累计 {total_count} 场｜日期：{dates_str}）",
+    ]
+    if has_preferred_config:
+        if pref_count > 0:
+            shown_pref = result.new_preferred_sessions[:MAX_PREFERRED_IN_MD]
+            pref_lines = [s.format_line() for s in shown_pref]
+            if pref_count > MAX_PREFERRED_IN_MD:
+                pref_lines.append(f"... 其余 {pref_count - MAX_PREFERRED_IN_MD} 场重点场次请点链接查看")
+            md_lines.extend(["", f"**⭐ 重点时段（{pref_count} 场）：**", *[f"- {line}" for line in pref_lines]])
+        else:
+            md_lines.append("（暂未命中重点关注时段）")
+        if other_count > 0:
+            shown_other = result.new_other_sessions[:MAX_OTHER_IN_MD]
+            other_lines = [s.format_line() for s in shown_other]
+            if other_count > MAX_OTHER_IN_MD:
+                other_lines.append(f"... 其余 {other_count - MAX_OTHER_IN_MD} 场其他时段请点链接查看")
+            md_lines.extend(["", f"**📋 其他场次（{other_count} 场）：**", *[f"- {line}" for line in other_lines]])
+    else:
+        shown = result.new_sessions[:MAX_PREFERRED_IN_MD]
+        session_lines = [s.format_line() for s in shown]
+        if new_count > MAX_PREFERRED_IN_MD:
+            session_lines.append(f"... 其余 {new_count - MAX_PREFERRED_IN_MD} 场请点链接查看")
+        md_lines.extend(["", *[f"- {line}" for line in session_lines]])
+
+    md_lines.extend(["", f"检测时间：{now_str}｜[🎟️ 直达猫眼选座]({purchase_url})"])
 
     return NotificationPayload(
         title=title,
@@ -256,63 +318,37 @@ def build_test_notification(
     config: AppConfig,
     live_statuses: list[tuple[TargetConfig, str]],
 ) -> NotificationPayload:
-    now_str = config.now_str()
+    now_str = config.now().strftime("%m-%d %H:%M")
     first = config.targets[0]
-    title = f"🎬【测试】{first.resolved_title_prefix()}"
+    title = f"🎬[测试]《{first.movie_name}》监控正常"
     purchase_url = first.resolved_purchase_url()
 
-    plain_blocks = [f"这是一条测试提醒通知（发送时间：{now_str}）。", "", "当前监控配置："]
-    md_blocks = [f"这是一条测试提醒通知（发送时间：`{now_str}`）。", "", "**当前监控配置：**"]
+    plain_lines: list[str] = []
+    md_lines: list[str] = [f"测试时间：`{config.now_str()}`"]
 
     for target, status_text in live_statuses:
-        kw_str = ", ".join(target.keywords) if target.keywords else "无"
-        filter_notes: list[str] = []
-        if target.date_filter:
-            filter_notes.append(f"日期={','.join(target.date_filter)}")
-        if target.time_start or target.time_end:
-            filter_notes.append(f"开场时段={target.time_start or '00:00'}~{target.time_end or '23:59'}")
-        if target.hall_keywords:
-            filter_notes.append(f"影厅={','.join(target.hall_keywords)}")
-        filter_suffix = f"；硬性筛选：{'，'.join(filter_notes)}" if filter_notes else ""
-
-        pref_line_plain: list[str] = []
-        pref_line_md: list[str] = []
+        short_cinema = _short_cinema_name(target.cinema_name)
+        plain_lines.append(f"{short_cinema}｜{status_text}")
+        if target.preferred_slots:
+            slots_str = " / ".join(s.describe() for s in target.preferred_slots)
+            plain_lines.append(f"重点：{slots_str}")
+        md_lines.extend(
+            [
+                f"- **影院**：{target.cinema_name}（`{target.cinema_id}`）",
+                f"- **状态**：{status_text}",
+            ]
+        )
         if target.preferred_slots:
             slots_str = "、".join(s.describe() for s in target.preferred_slots)
-            mode_str = "仅推送重点时段" if target.only_notify_preferred else "全量有票即推，重点时段置顶标亮"
-            pref_line_plain = [f"· 重点关注：{slots_str}（{mode_str}）"]
-            pref_line_md = [f"- **重点关注**：{slots_str}（{mode_str}）"]
+            md_lines.append(f"- **重点时段**：{slots_str}")
 
-        url = target.resolved_purchase_url()
-        plain_blocks.extend(
-            [
-                f"· 目标影院：{target.cinema_name}（cinemaId={target.cinema_id}）",
-                f"· 目标影片：{target.movie_name}（movieId={target.movie_id or '未指定'}，关键词：{kw_str}{filter_suffix}）",
-                *pref_line_plain,
-                f"· 实时连通状态：{status_text}",
-                f"· 购票链接：{url}",
-                "",
-            ]
-        )
-        md_blocks.extend(
-            [
-                f"- **目标影院**：{target.cinema_name}（`cinemaId={target.cinema_id}`）",
-                f"- **目标影片**：{target.movie_name}（`movieId={target.movie_id or '未指定'}`，关键词：{kw_str}{filter_suffix}）",
-                *pref_line_md,
-                f"- **实时连通状态**：{status_text}",
-                f"- **购票链接**：[点击直达猫眼影院页]({url})",
-                "",
-            ]
-        )
-
-    footer = "当你看到这条消息时，说明推送提醒通道已经打通，后续一旦放出预售或新增场次会自动通知你。"
-    plain_blocks.append(footer)
-    md_blocks.append(footer)
+    plain_lines.append(f"有票即推，点此直达选座（{now_str}）")
+    md_lines.append(f"- **购票**：[点击直达猫眼影院页]({purchase_url})")
 
     return NotificationPayload(
         title=title,
-        plain_text="\n".join(plain_blocks).strip(),
-        markdown_text="\n".join(md_blocks).strip(),
+        plain_text="\n".join(plain_lines).strip(),
+        markdown_text="\n".join(md_lines).strip(),
         url=purchase_url,
         is_test=True,
         is_alert=False,
@@ -325,28 +361,16 @@ def build_error_alert_notification(
     error_message: str,
     consecutive_errors: int,
 ) -> NotificationPayload:
-    now_str = config.now_str()
-    title = f"⚠️【异常告警】{target.resolved_title_prefix()}"
+    now_str = config.now().strftime("%m-%d %H:%M")
+    short_cinema = _short_cinema_name(target.cinema_name)
+    title = f"⚠️《{target.movie_name}》监控异常(连败{consecutive_errors}次)"
     url = target.resolved_purchase_url()
-    plain = "\n".join(
-        [
-            f"监控接口已连续失败 {consecutive_errors} 次（检测时间：{now_str}）。",
-            f"目标影院：{target.cinema_name}（cinemaId={target.cinema_id}）",
-            f"异常原因：{error_message}",
-            "",
-            "建议排查：如果是云端 IP 触发猫眼风控，可暂时调大轮询间隔或改用本机定时运行。",
-            f"手动查看链接：{url}",
-        ]
-    )
-    md = "\n".join(
-        [
-            f"监控接口已连续失败 **{consecutive_errors} 次**（检测时间：`{now_str}`）。",
-            "",
-            f"- **目标影院**：{target.cinema_name}（`cinemaId={target.cinema_id}`）",
-            f"- **异常原因**：`{error_message}`",
-            "",
-            "> 如果是云端 IP 触发猫眼风控，建议降低轮询频率或切换本机定时运行。",
-        ]
+    short_err = error_message[:80]
+    plain = f"{short_cinema} 拉取失败（{now_str}）\n原因：{short_err}\n请检查 Actions 日志或改本机运行"
+    md = (
+        f"**{short_cinema}** 连续失败 **{consecutive_errors} 次**（`{config.now_str()}`）\n\n"
+        f"- 原因：`{error_message}`\n"
+        f"- [手动查看猫眼]({url})"
     )
     return NotificationPayload(
         title=title,

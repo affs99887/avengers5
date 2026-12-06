@@ -274,17 +274,11 @@ def cmd_test(args: argparse.Namespace) -> int:
             snap = client.fetch_cinema_snapshot(target.cinema_id, target.movie_id)
             eval_res = evaluate_target(target, snap, {"targets": {}})
             if eval_res.all_matching_sessions:
-                status = (
-                    f"猫眼接口连通 ✅｜影院当前共 {eval_res.total_movies_in_cinema} 部排片影片，"
-                    f"已检测到 {len(eval_res.all_matching_sessions)} 场目标场次！"
-                )
+                status = f"猫眼连通✅(已有{len(eval_res.all_matching_sessions)}场目标排片)"
             else:
-                status = (
-                    f"猫眼接口连通 ✅｜影院当前共 {eval_res.total_movies_in_cinema} 部排片影片，"
-                    f"暂未放出目标影片预售"
-                )
+                status = f"猫眼连通✅(当前{eval_res.total_movies_in_cinema}部排片，暂未预售)"
         except Exception as exc:
-            status = f"猫眼接口检测异常 ⚠️（{exc}）"
+            status = f"猫眼异常⚠️({str(exc)[:40]})"
         live_statuses.append((target, status))
 
     payload = build_test_notification(config, live_statuses)
