@@ -10,11 +10,8 @@ from .maoyan import CinemaSnapshot, MovieSchedule, ShowSession
 from .notifiers import NotificationPayload
 
 
-MAX_PREFERRED_DATES_IN_PLAIN = 6
 MAX_OTHER_DATES_IN_PLAIN = 3
-MAX_PREFERRED_TIMES_PER_DATE = 8
 MAX_OTHER_TIMES_PER_DATE = 4
-MAX_PREFERRED_IN_MD = 24
 MAX_OTHER_IN_MD = 8
 
 
@@ -180,18 +177,19 @@ def _compact_time_token(session: ShowSession) -> str:
 
 def format_compact_schedule_lines(
     sessions: list[ShowSession],
-    max_dates: int = 6,
-    max_per_date: int = MAX_PREFERRED_TIMES_PER_DATE,
+    max_dates: int | None = None,
+    max_per_date: int | None = None,
 ) -> list[str]:
     by_date: dict[str, list[ShowSession]] = {}
     for s in sessions:
         by_date.setdefault(s.date, []).append(s)
 
     sorted_dates = sorted(by_date.keys())
+    display_dates = sorted_dates if max_dates is None else sorted_dates[:max_dates]
     lines: list[str] = []
-    for dt in sorted_dates[:max_dates]:
+    for dt in display_dates:
         day_sessions = sorted(by_date[dt], key=lambda s: (s.time, s.seq_no))
-        if len(day_sessions) <= max_per_date:
+        if max_per_date is None or len(day_sessions) <= max_per_date:
             chosen = day_sessions
         else:
             # Always keep IMAX/special format sessions visible first, then fill earliest remaining
@@ -210,7 +208,7 @@ def format_compact_schedule_lines(
             line += f" (+{omitted})"
         lines.append(line)
 
-    if len(sorted_dates) > max_dates:
+    if max_dates is not None and len(sorted_dates) > max_dates:
         extra_dates = len(sorted_dates) - max_dates
         extra_sessions = sum(len(by_date[d]) for d in sorted_dates[max_dates:])
         lines.append(f"另有后{extra_dates}天共{extra_sessions}场")
@@ -249,8 +247,8 @@ def build_new_sessions_notification(
         plain_lines.extend(
             format_compact_schedule_lines(
                 result.new_preferred_sessions,
-                max_dates=MAX_PREFERRED_DATES_IN_PLAIN,
-                max_per_date=MAX_PREFERRED_TIMES_PER_DATE,
+                max_dates=None,
+                max_per_date=None,
             )
         )
         if other_count > 0:
@@ -272,7 +270,8 @@ def build_new_sessions_notification(
         plain_lines.extend(
             format_compact_schedule_lines(
                 result.new_sessions,
-                max_dates=MAX_PREFERRED_DATES_IN_PLAIN,
+                max_dates=MAX_OTHER_DATES_IN_PLAIN,
+                max_per_date=MAX_OTHER_TIMES_PER_DATE,
             )
         )
         plain_lines.append("点通知直达猫眼选座")
@@ -284,10 +283,7 @@ def build_new_sessions_notification(
     ]
     if has_preferred_config:
         if pref_count > 0:
-            shown_pref = result.new_preferred_sessions[:MAX_PREFERRED_IN_MD]
-            pref_lines = [s.format_line() for s in shown_pref]
-            if pref_count > MAX_PREFERRED_IN_MD:
-                pref_lines.append(f"... 其余 {pref_count - MAX_PREFERRED_IN_MD} 场重点场次请点链接查看")
+            pref_lines = [s.format_line() for s in result.new_preferred_sessions]
             md_lines.extend(["", f"**⭐ 重点时段（{pref_count} 场）：**", *[f"- {line}" for line in pref_lines]])
         else:
             md_lines.append("（暂未命中重点关注时段）")
@@ -298,10 +294,10 @@ def build_new_sessions_notification(
                 other_lines.append(f"... 其余 {other_count - MAX_OTHER_IN_MD} 场其他时段请点链接查看")
             md_lines.extend(["", f"**📋 其他场次（{other_count} 场）：**", *[f"- {line}" for line in other_lines]])
     else:
-        shown = result.new_sessions[:MAX_PREFERRED_IN_MD]
+        shown = result.new_sessions[:MAX_OTHER_IN_MD]
         session_lines = [s.format_line() for s in shown]
-        if new_count > MAX_PREFERRED_IN_MD:
-            session_lines.append(f"... 其余 {new_count - MAX_PREFERRED_IN_MD} 场请点链接查看")
+        if new_count > MAX_OTHER_IN_MD:
+            session_lines.append(f"... 其余 {new_count - MAX_OTHER_IN_MD} 场请点链接查看")
         md_lines.extend(["", *[f"- {line}" for line in session_lines]])
 
     md_lines.extend(["", f"检测时间：{now_str}｜[🎟️ 直达猫眼选座]({purchase_url})"])
