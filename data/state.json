@@ -1,3 +1,282 @@
 {
-  "targets": {}
+  "targets": {
+    "shanghai-moviemovie-avengers5": {
+      "cinema_id": 37534,
+      "cinema_name": "MOViE MOViE 影城（前滩太古里店）",
+      "movie_id": 1474442,
+      "movie_name": "复仇者联盟5",
+      "seen_sessions": {
+        "202612160224631": {
+          "date": "2026-12-16",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "09:05",
+          "version": "IMAX2D"
+        },
+        "202612160228524": {
+          "date": "2026-12-16",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "12:00",
+          "version": "IMAX2D"
+        },
+        "202612160228525": {
+          "date": "2026-12-16",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "23:50",
+          "version": "IMAX2D"
+        },
+        "202612160228526": {
+          "date": "2026-12-16",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "17:50",
+          "version": "IMAX2D"
+        },
+        "202612160228527": {
+          "date": "2026-12-16",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "14:55",
+          "version": "IMAX2D"
+        },
+        "202612170166159": {
+          "date": "2026-12-17",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "23:50",
+          "version": "IMAX2D"
+        },
+        "202612170166160": {
+          "date": "2026-12-17",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "20:55",
+          "version": "IMAX2D"
+        },
+        "202612170166161": {
+          "date": "2026-12-17",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "18:00",
+          "version": "IMAX2D"
+        },
+        "202612170166162": {
+          "date": "2026-12-17",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "15:05",
+          "version": "IMAX2D"
+        },
+        "202612170166163": {
+          "date": "2026-12-17",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "12:10",
+          "version": "IMAX2D"
+        },
+        "202612170166164": {
+          "date": "2026-12-17",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "09:15",
+          "version": "IMAX2D"
+        },
+        "202612180155197": {
+          "date": "2026-12-18",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "23:50",
+          "version": "IMAX2D"
+        },
+        "202612180155198": {
+          "date": "2026-12-18",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "20:55",
+          "version": "IMAX2D"
+        },
+        "202612180155199": {
+          "date": "2026-12-18",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "18:00",
+          "version": "IMAX2D"
+        },
+        "202612180155200": {
+          "date": "2026-12-18",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "15:05",
+          "version": "IMAX2D"
+        },
+        "202612180155201": {
+          "date": "2026-12-18",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "12:10",
+          "version": "IMAX2D"
+        },
+        "202612180155202": {
+          "date": "2026-12-18",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "09:15",
+          "version": "IMAX2D"
+        },
+        "202612190148640": {
+          "date": "2026-12-19",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "11:25",
+          "version": "IMAX2D"
+        },
+        "202612190148641": {
+          "date": "2026-12-19",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "08:30",
+          "version": "IMAX2D"
+        },
+        "202612190148642": {
+          "date": "2026-12-19",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "20:20",
+          "version": "IMAX2D"
+        },
+        "202612190148643": {
+          "date": "2026-12-19",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "17:20",
+          "version": "IMAX2D"
+        },
+        "202612190148695": {
+          "date": "2026-12-19",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "23:20",
+          "version": "IMAX2D"
+        },
+        "202612200129652": {
+          "date": "2026-12-20",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "23:50",
+          "version": "IMAX2D"
+        },
+        "202612200129653": {
+          "date": "2026-12-20",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "20:55",
+          "version": "IMAX2D"
+        },
+        "202612200129654": {
+          "date": "2026-12-20",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "18:00",
+          "version": "IMAX2D"
+        },
+        "202612200129655": {
+          "date": "2026-12-20",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "12:05",
+          "version": "IMAX2D"
+        },
+        "202612200129656": {
+          "date": "2026-12-20",
+          "first_seen_at": "2026-12-07 02:13:44",
+          "hall": "IMAX 激光厅",
+          "language": "英语",
+          "movie_id": 1474442,
+          "movie_name": "复仇者联盟5",
+          "time": "09:10",
+          "version": "IMAX2D"
+        }
+      }
+    }
+  }
 }
