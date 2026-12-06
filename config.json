@@ -19,7 +19,9 @@
         "Avengers: Doomsday",
         "Doomsday"
       ],
-      "hall_keywords": [],
+      "hall_keywords": [
+        "IMAX"
+      ],
       "date_filter": [],
       "time_start": "",
       "time_end": "",

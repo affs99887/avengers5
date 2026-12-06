@@ -165,6 +165,11 @@ def _short_cinema_name(name: str) -> str:
 def _compact_time_token(session: ShowSession) -> str:
     combined = f"{session.hall} {session.version}".upper()
     if session.is_imax:
+        ver = session.version.upper()
+        if "3D" in ver:
+            return f"🔥{session.time}IMAX3D"
+        if "2D" in ver:
+            return f"🔥{session.time}IMAX2D"
         return f"🔥{session.time}IMAX"
     if "杜比" in combined or "DOLBY" in combined:
         return f"🔥{session.time}杜比"
@@ -173,6 +178,10 @@ def _compact_time_token(session: ShowSession) -> str:
     if "4DX" in combined:
         return f"{session.time}(4DX)"
     return session.time
+
+
+def _is_imax_only_target(target: TargetConfig) -> bool:
+    return bool(target.hall_keywords) and all(k.upper() == "IMAX" for k in target.hall_keywords)
 
 
 def format_compact_schedule_lines(
@@ -231,19 +240,27 @@ def build_new_sessions_notification(
     has_preferred_config = bool(target.preferred_slots)
     short_cinema = _short_cinema_name(result.cinema_name)
     action_word = "开票" if result.is_first_release else "加场"
+    imax_only = _is_imax_only_target(target)
+    hall_label = "IMAX" if imax_only else ""
 
     if pref_count > 0:
-        imax_tag = f"含{pref_imax}IMAX🔥" if pref_imax else ""
-        detail_tag = f"重点{pref_count}场" + (f"/{imax_tag}" if imax_tag else "")
-        title = f"🎯《{target.movie_name}》{action_word}！{detail_tag}"
+        if imax_only:
+            title = f"🎯《{target.movie_name}》IMAX{action_word}！重点{pref_count}场🔥"
+        else:
+            imax_tag = f"含{pref_imax}IMAX🔥" if pref_imax else ""
+            detail_tag = f"重点{pref_count}场" + (f"/{imax_tag}" if imax_tag else "")
+            title = f"🎯《{target.movie_name}》{action_word}！{detail_tag}"
     else:
-        imax_tag = f"(含{total_imax}IMAX🔥)" if total_imax else ""
-        title = f"🎬《{target.movie_name}》{action_word}！{new_count}场{imax_tag}"
+        if imax_only:
+            title = f"🎬《{target.movie_name}》IMAX{action_word}！{new_count}场🔥"
+        else:
+            imax_tag = f"(含{total_imax}IMAX🔥)" if total_imax else ""
+            title = f"🎬《{target.movie_name}》{action_word}！{new_count}场{imax_tag}"
 
     # Compact plain text optimized for iPhone Bark / mobile lock-screen notifications
     plain_lines: list[str] = []
     if has_preferred_config and pref_count > 0:
-        plain_lines.append(f"{short_cinema} 共{new_count}场｜重点{pref_count}场：")
+        plain_lines.append(f"{short_cinema} 共{new_count}场{hall_label}｜重点{pref_count}场：")
         plain_lines.extend(
             format_compact_schedule_lines(
                 result.new_preferred_sessions,
@@ -252,11 +269,11 @@ def build_new_sessions_notification(
             )
         )
         if other_count > 0:
-            plain_lines.append(f"另有其他时段{other_count}场｜点通知直达选座")
+            plain_lines.append(f"另有其他时段{other_count}场{hall_label}｜点通知直达选座")
         else:
             plain_lines.append("点通知直达猫眼选座")
     elif has_preferred_config:
-        plain_lines.append(f"{short_cinema} {action_word}{new_count}场(暂不含重点时段)：")
+        plain_lines.append(f"{short_cinema} {hall_label}{action_word}{new_count}场(暂不含重点时段)：")
         plain_lines.extend(
             format_compact_schedule_lines(
                 result.new_sessions,
@@ -266,7 +283,7 @@ def build_new_sessions_notification(
         )
         plain_lines.append("点通知直达猫眼选座")
     else:
-        plain_lines.append(f"{short_cinema} {action_word}{new_count}场：")
+        plain_lines.append(f"{short_cinema} {hall_label}{action_word}{new_count}场：")
         plain_lines.extend(
             format_compact_schedule_lines(
                 result.new_sessions,
@@ -319,7 +336,8 @@ def build_test_notification(
 ) -> NotificationPayload:
     now_str = config.now().strftime("%m-%d %H:%M")
     first = config.targets[0]
-    title = f"🎬[测试]《{first.movie_name}》监控正常"
+    hall_tag = "IMAX" if _is_imax_only_target(first) else ""
+    title = f"🎬[测试]《{first.movie_name}》{hall_tag}监控正常"
     purchase_url = first.resolved_purchase_url()
 
     plain_lines: list[str] = []
@@ -328,15 +346,20 @@ def build_test_notification(
     for target, status_text in live_statuses:
         short_cinema = _short_cinema_name(target.cinema_name)
         plain_lines.append(f"{short_cinema}｜{status_text}")
+        hall_prefix = f"仅{'/'.join(target.hall_keywords)}｜" if target.hall_keywords else ""
         if target.preferred_slots:
             slots_str = " / ".join(s.describe() for s in target.preferred_slots)
-            plain_lines.append(f"重点：{slots_str}")
+            plain_lines.append(f"{hall_prefix}重点：{slots_str}")
+        elif hall_prefix:
+            plain_lines.append(hall_prefix.rstrip("｜"))
         md_lines.extend(
             [
                 f"- **影院**：{target.cinema_name}（`{target.cinema_id}`）",
                 f"- **状态**：{status_text}",
             ]
         )
+        if target.hall_keywords:
+            md_lines.append(f"- **影厅筛选**：仅 {', '.join(target.hall_keywords)}")
         if target.preferred_slots:
             slots_str = "、".join(s.describe() for s in target.preferred_slots)
             md_lines.append(f"- **重点时段**：{slots_str}")

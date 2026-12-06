@@ -94,6 +94,7 @@ class MonitorTests(unittest.TestCase):
         target = cfg.targets[0]
         self.assertEqual(target.cinema_id, 37534)
         self.assertEqual(target.movie_id, 1474442)
+        self.assertEqual(target.hall_keywords, ["IMAX"])
         self.assertEqual(target.date_filter, [])
         self.assertFalse(target.only_notify_preferred)
         self.assertEqual(len(target.preferred_slots), 4)
@@ -158,7 +159,7 @@ class MonitorTests(unittest.TestCase):
         notif = build_new_sessions_notification(third_res, "2026-12-06 18:10:00")
         self.assertIn("加场", notif.title)
         self.assertIn("IMAX", notif.title)
-        self.assertIn("12-17: 🔥19:30IMAX", notif.plain_text)
+        self.assertIn("12-17: 🔥19:30IMAX2D", notif.plain_text)
 
     def test_hall_and_date_filters(self) -> None:
         target = TargetConfig(
@@ -282,8 +283,8 @@ class MonitorTests(unittest.TestCase):
         self.assertTrue(notif.is_high_priority)
         self.assertIn("🎯《复仇者联盟5》开票", notif.title)
         self.assertIn("重点5场", notif.title)
-        self.assertIn("12-16: 🔥19:00IMAX 🔥22:15IMAX", notif.plain_text)
-        self.assertIn("12-19: 🔥14:30IMAX", notif.plain_text)
+        self.assertIn("12-16: 🔥19:00IMAX2D 🔥22:15IMAX2D", notif.plain_text)
+        self.assertIn("12-19: 🔥14:30IMAX2D", notif.plain_text)
         self.assertIn("另有其他时段3场", notif.plain_text)
 
         # Strict mode only keeps the 5 preferred sessions
@@ -314,6 +315,8 @@ class MonitorTests(unittest.TestCase):
         payload = build_test_notification(cfg, [(cfg.targets[0], "猫眼连通✅")])
         self.assertTrue(payload.is_test)
         self.assertIn("[测试]", payload.title)
+        self.assertIn("IMAX监控正常", payload.title)
+        self.assertIn("仅IMAX", payload.plain_text)
         self.assertIn("MOViE MOViE", payload.plain_text)
         self.assertIn("12.16 晚19点后", payload.plain_text)
         self.assertIn("https://m.maoyan.com/shows/37534?movieId=1474442", payload.url)
