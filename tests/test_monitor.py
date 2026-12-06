@@ -26,6 +26,7 @@ from src.notifiers import (
     compute_dingtalk_sign,
     compute_feishu_sign,
     dispatch_notifications,
+    normalize_bark_url,
 )
 
 
@@ -319,6 +320,24 @@ class MonitorTests(unittest.TestCase):
         self.assertIn("MOViE MOViE", payload.plain_text)
         self.assertIn("1474442", payload.plain_text)
         self.assertIn("https://m.maoyan.com/shows/37534?movieId=1474442", payload.url)
+
+    def test_normalize_bark_url(self) -> None:
+        self.assertEqual(
+            normalize_bark_url("https://api.day.app/AbCdEf/title/body?group=example&ttl=600"),
+            "https://api.day.app/AbCdEf",
+        )
+        self.assertEqual(
+            normalize_bark_url("curl -X GET 'https://api.day.app/AbCdEf/title/body?group=example&ttl=600'"),
+            "https://api.day.app/AbCdEf",
+        )
+        self.assertEqual(
+            normalize_bark_url("https://bark.example.com/sub/AbCdEf/title/body?group=x"),
+            "https://bark.example.com/sub/AbCdEf",
+        )
+        self.assertEqual(
+            normalize_bark_url("https://api.day.app/AbCdEf/"),
+            "https://api.day.app/AbCdEf",
+        )
 
     def test_notifiers_factory_and_signatures(self) -> None:
         env = {

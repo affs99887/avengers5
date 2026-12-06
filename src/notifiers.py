@@ -84,6 +84,29 @@ class BaseNotifier:
         raise NotImplementedError
 
 
+def normalize_bark_url(raw_url: str) -> str:
+    """Normalize Bark URL so copied example URLs like .../KEY/title/body?... work cleanly."""
+    cleaned = raw_url.strip()
+    match = re.search(r"https?://[^\s'\"<>]+", cleaned)
+    if match:
+        cleaned = match.group(0)
+
+    parsed = urllib.parse.urlparse(cleaned)
+    if not parsed.scheme or not parsed.netloc:
+        return cleaned.rstrip("/")
+
+    segments = [seg for seg in parsed.path.split("/") if seg]
+    if parsed.netloc.lower() == "api.day.app" and segments:
+        segments = segments[:1]
+    elif len(segments) >= 3 and segments[-2:] == ["title", "body"]:
+        segments = segments[:-2]
+    elif len(segments) >= 2 and segments[-1] in ("body", "这里改成你自己的推送内容"):
+        segments = segments[:-1]
+
+    path = "/" + "/".join(segments) if segments else ""
+    return f"{parsed.scheme}://{parsed.netloc}{path}"
+
+
 class BarkNotifier(BaseNotifier):
     name = "Bark"
 
@@ -96,7 +119,7 @@ class BarkNotifier(BaseNotifier):
         icon: str = "",
         call: bool = False,
     ) -> None:
-        self.bark_url = bark_url.strip().rstrip("/")
+        self.bark_url = normalize_bark_url(bark_url)
         self.sound = sound.strip()
         self.level = level.strip()
         self.group = group.strip()
