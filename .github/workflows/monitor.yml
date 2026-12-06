@@ -1,0 +1,132 @@
+name: Movie Showtime Monitor
+
+on:
+  schedule:
+    # GitHub Actions 定时触发器官方最短为 5 分钟，因此采用「每 5 分钟触发 + 任务内每 60 秒循环 4.5 分钟」实现真正每分钟 1 次监听
+    # ⚠️ 重要：每分钟监听每天会消耗约 1440 分钟额度，务必使用【公开仓库】（免费不限时长，密钥放在 Secrets 中绝对安全）
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '运行模式：test=发测试通知，monitor=立即巡检，dry-run=仅抓取预览，reset=清空已通知记录'
+        required: true
+        default: 'test'
+        type: choice
+        options:
+          - test
+          - monitor
+          - dry-run
+          - reset
+      cinema_id:
+        description: '（可选）临时覆盖 cinemaId 用于测试，例如填 234 可体验已开预售影院的推送预览'
+        required: false
+        default: ''
+        type: string
+      movie_id:
+        description: '（可选）临时覆盖 movieId'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: movie-showtime-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run movie showtime monitor
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ github.event.inputs.mode }}
+          INPUT_CINEMA_ID: ${{ github.event.inputs.cinema_id }}
+          INPUT_MOVIE_ID: ${{ github.event.inputs.movie_id }}
+          # 手机弹窗推送 Secrets（在仓库 Settings -> Secrets and variables -> Actions 中至少配置 1 项）
+          BARK_URL: ${{ secrets.BARK_URL }}
+          BARK_SOUND: ${{ secrets.BARK_SOUND }}
+          BARK_LEVEL: ${{ secrets.BARK_LEVEL }}
+          BARK_GROUP: ${{ secrets.BARK_GROUP }}
+          BARK_CALL: ${{ secrets.BARK_CALL }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          FEISHU_SECRET: ${{ secrets.FEISHU_SECRET }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
+          SERVERCHAN_KEY: ${{ secrets.SERVERCHAN_KEY }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          NTFY_TOPIC_URL: ${{ secrets.NTFY_TOPIC_URL }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          # 可选：SMTP 邮件通知
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: |
+          set -euo pipefail
+
+          MODE="monitor"
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ -n "${INPUT_MODE}" ]; then
+            MODE="${INPUT_MODE}"
+          fi
+
+          EXTRA_ARGS=()
+          if [ -n "${INPUT_CINEMA_ID}" ]; then
+            EXTRA_ARGS+=(--cinema-id "${INPUT_CINEMA_ID}")
+          fi
+          if [ -n "${INPUT_MOVIE_ID}" ]; then
+            EXTRA_ARGS+=(--movie-id "${INPUT_MOVIE_ID}")
+          fi
+
+          case "${MODE}" in
+            test)
+              python main.py test "${EXTRA_ARGS[@]}"
+              ;;
+            dry-run)
+              python main.py run --dry-run "${EXTRA_ARGS[@]}"
+              ;;
+            reset)
+              python main.py reset
+              ;;
+            monitor)
+              if [ "${EVENT_NAME}" = "schedule" ]; then
+                python main.py run --interval 60 --duration 270 "${EXTRA_ARGS[@]}"
+              else
+                python main.py run "${EXTRA_ARGS[@]}"
+              fi
+              ;;
+            *)
+              echo "Unsupported mode: ${MODE}"
+              exit 1
+              ;;
+          esac
+
+      - name: Persist deduplication state if changed
+        if: always()
+        run: |
+          set -euo pipefail
+          if git diff --quiet data/state.json; then
+            echo "data/state.json 无变化，跳过提交。"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/state.json
+          git commit -m "chore(state): update notified showtimes [skip ci]"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

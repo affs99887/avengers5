@@ -1,0 +1,56 @@
+{
+  "timezone": "Asia/Shanghai",
+  "state_file": "data/state.json",
+  "request_timeout_seconds": 15,
+  "max_retries": 2,
+  "targets": [
+    {
+      "id": "shanghai-moviemovie-avengers5",
+      "enabled": true,
+      "title_prefix": "上海 MOViE MOViE 影城《复仇者联盟5》排片监控",
+      "city_id": 10,
+      "cinema_id": 37534,
+      "cinema_name": "MOViE MOViE 影城（前滩太古里店）",
+      "movie_id": 1474442,
+      "movie_name": "复仇者联盟5",
+      "keywords": [
+        "复仇者联盟5",
+        "复联5",
+        "Avengers: Doomsday",
+        "Doomsday"
+      ],
+      "hall_keywords": [],
+      "date_filter": [],
+      "time_start": "",
+      "time_end": "",
+      "only_notify_preferred": false,
+      "preferred_slots": [
+        {
+          "date": "2026-12-16",
+          "time_start": "19:00",
+          "time_end": "",
+          "label": "12.16 晚19点后"
+        },
+        {
+          "date": "2026-12-17",
+          "time_start": "19:00",
+          "time_end": "",
+          "label": "12.17 晚19点后"
+        },
+        {
+          "date": "2026-12-18",
+          "time_start": "19:00",
+          "time_end": "",
+          "label": "12.18 晚19点后"
+        },
+        {
+          "date": "2026-12-19",
+          "time_start": "13:00",
+          "time_end": "20:00",
+          "label": "12.19 13:00~20:00"
+        }
+      ],
+      "purchase_url": "https://m.maoyan.com/shows/37534?movieId=1474442"
+    }
+  ]
+}
