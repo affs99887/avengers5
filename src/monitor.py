@@ -12,8 +12,9 @@ from .notifiers import NotificationPayload
 
 MAX_PREFERRED_DATES_IN_PLAIN = 6
 MAX_OTHER_DATES_IN_PLAIN = 3
-MAX_TIMES_PER_DATE = 4
-MAX_PREFERRED_IN_MD = 16
+MAX_PREFERRED_TIMES_PER_DATE = 8
+MAX_OTHER_TIMES_PER_DATE = 4
+MAX_PREFERRED_IN_MD = 24
 MAX_OTHER_IN_MD = 8
 
 
@@ -160,7 +161,7 @@ def record_seen_sessions(
 
 
 def _short_cinema_name(name: str) -> str:
-    short = name.replace("影城（", "(").replace("（", "(").replace("）", ")").replace("店)", ")")
+    short = name.replace(" 影城（", "(").replace("影城（", "(").replace("（", "(").replace("）", ")").replace("店)", ")")
     return short.strip()
 
 
@@ -173,14 +174,14 @@ def _compact_time_token(session: ShowSession) -> str:
     if "CINITY" in combined:
         return f"🔥{session.time}CINITY"
     if "4DX" in combined:
-        return f"{session.time}4DX"
+        return f"{session.time}(4DX)"
     return session.time
 
 
 def format_compact_schedule_lines(
     sessions: list[ShowSession],
     max_dates: int = 6,
-    max_per_date: int = MAX_TIMES_PER_DATE,
+    max_per_date: int = MAX_PREFERRED_TIMES_PER_DATE,
 ) -> list[str]:
     by_date: dict[str, list[ShowSession]] = {}
     for s in sessions:
@@ -249,6 +250,7 @@ def build_new_sessions_notification(
             format_compact_schedule_lines(
                 result.new_preferred_sessions,
                 max_dates=MAX_PREFERRED_DATES_IN_PLAIN,
+                max_per_date=MAX_PREFERRED_TIMES_PER_DATE,
             )
         )
         if other_count > 0:
@@ -261,6 +263,7 @@ def build_new_sessions_notification(
             format_compact_schedule_lines(
                 result.new_sessions,
                 max_dates=MAX_OTHER_DATES_IN_PLAIN,
+                max_per_date=MAX_OTHER_TIMES_PER_DATE,
             )
         )
         plain_lines.append("点通知直达猫眼选座")
